@@ -168,6 +168,7 @@ export default function OnboardingScreen({
 
         <View style={[styles.consentRow, { borderColor: colors.border }]}>
           <TouchableOpacity
+            testID="terms-checkbox"
             style={[
               styles.checkbox,
               termsAccepted && { backgroundColor: colors.primary },
@@ -191,6 +192,7 @@ export default function OnboardingScreen({
         ) : null}
 
         <Button
+          testID="submit-kyc"
           title="Submit KYC"
           onPress={handleSubmit}
           colors={colors}

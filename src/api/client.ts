@@ -11,8 +11,17 @@ const BASE_URL =
 
 let accessToken: string | null = null;
 
+/** Called on 401; should try refresh once and return new access token or null. */
+let onUnauthorized: (() => Promise<string | null>) | null = null;
+
 export function setAccessToken(token: string | null) {
   accessToken = token;
+}
+
+export function setUnauthorizedHandler(
+  handler: (() => Promise<string | null>) | null,
+) {
+  onUnauthorized = handler;
 }
 
 export function getAccessToken(): string | null {
@@ -46,9 +55,9 @@ async function parseError(res: Response): Promise<ApiError> {
 
 export async function apiRequest<T>(
   path: string,
-  options: RequestInit & { skipAuth?: boolean } = {},
+  options: RequestInit & { skipAuth?: boolean; _retried?: boolean } = {},
 ): Promise<T> {
-  const { skipAuth, ...fetchOptions } = options;
+  const { skipAuth, _retried, ...fetchOptions } = options;
   const url = `${BASE_URL}${path}`;
   const headers: Record<string, string> = {
     "Content-Type": "application/json",
@@ -59,6 +68,18 @@ export async function apiRequest<T>(
   }
   const res = await fetch(url, { ...fetchOptions, headers });
   if (!res.ok) {
+    if (res.status === 401 && !skipAuth && onUnauthorized && !_retried) {
+      const newToken = await onUnauthorized();
+      if (newToken) {
+        accessToken = newToken;
+        return apiRequest<T>(path, { ...options, _retried: true });
+      }
+      throw new ApiError(
+        401,
+        "UNAUTHORIZED",
+        "Your session has expired. Please sign in again.",
+      );
+    }
     throw await parseError(res);
   }
   if (res.status === 204) return undefined as T;

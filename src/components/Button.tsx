@@ -15,6 +15,7 @@ type ButtonProps = {
   loading?: boolean;
   disabled?: boolean;
   style?: ViewStyle;
+  testID?: string;
 };
 
 export function Button({
@@ -24,9 +25,11 @@ export function Button({
   loading,
   disabled,
   style,
+  testID,
 }: ButtonProps) {
   return (
     <TouchableOpacity
+      testID={testID}
       style={[
         styles.btn,
         {

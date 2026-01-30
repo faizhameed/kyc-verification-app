@@ -11,10 +11,15 @@ import type { Session, User } from "../api/types";
 
 const TOKEN_KEY = "kyc_session";
 
+const SESSION_EXPIRED_MESSAGE =
+  "Your session has expired. Please sign in again.";
+
 type AuthContextValue = {
   user: User | null;
   isLoading: boolean;
   isAuthenticated: boolean;
+  sessionExpiredMessage: string | null;
+  clearSessionExpiredMessage: () => void;
   login: (email: string, password: string) => Promise<void>;
   register: (
     email: string,
@@ -52,11 +57,24 @@ async function saveSession(session: Session | null) {
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [isLoading, setIsLoading] = useState(true);
+  const [sessionExpiredMessage, setSessionExpiredMessage] = useState<
+    string | null
+  >(null);
+
+  const clearSessionExpiredMessage = useCallback(() => {
+    setSessionExpiredMessage(null);
+  }, []);
 
   const applySession = useCallback(async (session: Session) => {
     await saveSession(session);
     const me = await api.getMe();
     setUser(me);
+  }, []);
+
+  const logoutDueToExpiredSession = useCallback(async () => {
+    await saveSession(null);
+    setUser(null);
+    setSessionExpiredMessage(SESSION_EXPIRED_MESSAGE);
   }, []);
 
   const refreshUser = useCallback(async () => {
@@ -74,11 +92,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         const newSession = await api.refresh(session.refreshToken);
         await applySession(newSession);
       } catch {
-        await saveSession(null);
-        setUser(null);
+        await logoutDueToExpiredSession();
       }
     }
-  }, [applySession]);
+  }, [applySession, logoutDueToExpiredSession]);
 
   useEffect(() => {
     let cancelled = false;
@@ -98,10 +115,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           const newSession = await api.refresh(session.refreshToken);
           if (!cancelled) await applySession(newSession);
         } catch {
-          if (!cancelled) {
-            await saveSession(null);
-            setUser(null);
-          }
+          if (!cancelled) await logoutDueToExpiredSession();
         }
       }
       if (!cancelled) setIsLoading(false);
@@ -109,7 +123,25 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     return () => {
       cancelled = true;
     };
-  }, [applySession]);
+  }, [applySession, logoutDueToExpiredSession]);
+
+  useEffect(() => {
+    const handler = async (): Promise<string | null> => {
+      const session = await loadStoredSession();
+      if (!session) return null;
+      try {
+        const newSession = await api.refresh(session.refreshToken);
+        await saveSession(newSession);
+        setUser(await api.getMe());
+        return newSession.accessToken;
+      } catch {
+        await logoutDueToExpiredSession();
+        return null;
+      }
+    };
+    api.setUnauthorizedHandler(handler);
+    return () => api.setUnauthorizedHandler(null);
+  }, [logoutDueToExpiredSession]);
 
   const login = useCallback(
     async (email: string, password: string) => {
@@ -136,6 +168,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     user,
     isLoading,
     isAuthenticated: !!user,
+    sessionExpiredMessage,
+    clearSessionExpiredMessage,
     login,
     register,
     logout,
