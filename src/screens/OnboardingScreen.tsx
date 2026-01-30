@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import {
   View,
   Text,
@@ -22,12 +22,21 @@ type OnboardingScreenProps = NativeStackScreenProps<
   "Onboarding"
 >;
 
+function generateUUID(): string {
+  return "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g, (c) => {
+    const r = (Math.random() * 16) | 0;
+    const v = c === "x" ? r : (r & 0x3) | 0x8;
+    return v.toString(16);
+  });
+}
+
 export default function OnboardingScreen({
   navigation,
 }: OnboardingScreenProps) {
   const { colors } = useTheme();
   const [loading, setLoading] = useState(false);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
+  const [idempotencyKey, setIdempotencyKey] = useState<string>("");
 
   const [fullName, setFullName] = useState("");
   const [dateOfBirth, setDateOfBirth] = useState("");
@@ -38,6 +47,10 @@ export default function OnboardingScreen({
   const [city, setCity] = useState("");
   const [country, setCountry] = useState("");
   const [termsAccepted, setTermsAccepted] = useState(false);
+
+  useEffect(() => {
+    setIdempotencyKey(generateUUID());
+  }, []);
 
   const handleSubmit = async () => {
     setFieldErrors({});
@@ -60,14 +73,24 @@ export default function OnboardingScreen({
       consents: { termsAccepted },
     };
     try {
-      await api.submitOnboarding(draft);
+      await api.submitOnboarding(draft, idempotencyKey);
+      setIdempotencyKey(generateUUID());
       Alert.alert("Success", "KYC submitted successfully.", [
         { text: "OK", onPress: () => navigation.goBack() },
       ]);
     } catch (e) {
-      if (e instanceof api.ApiError && e.fieldErrors) {
-        setFieldErrors(e.fieldErrors);
-        if (e.message) Alert.alert("Validation error", e.message);
+      if (e instanceof api.ApiError) {
+        if (e.code === "CONFLICT") {
+          Alert.alert(
+            "Already processing",
+            "Your submission is being processed. Please wait.",
+          );
+        } else if (e.fieldErrors) {
+          setFieldErrors(e.fieldErrors);
+          if (e.message) Alert.alert("Validation error", e.message);
+        } else {
+          Alert.alert("Error", e.message || "Submit failed");
+        }
       } else {
         Alert.alert("Error", e instanceof Error ? e.message : "Submit failed");
       }

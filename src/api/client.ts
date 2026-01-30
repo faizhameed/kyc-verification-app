@@ -125,9 +125,15 @@ export async function getVerificationStatus(): Promise<VerificationStatus> {
   });
 }
 
-export async function submitOnboarding(draft: OnboardingDraft): Promise<void> {
+export async function submitOnboarding(
+  draft: OnboardingDraft,
+  idempotencyKey: string,
+): Promise<void> {
   return apiRequest("/v1/onboarding/submit", {
     method: "POST",
     body: JSON.stringify({ draft }),
+    headers: {
+      "Idempotency-Key": idempotencyKey,
+    },
   });
 }
