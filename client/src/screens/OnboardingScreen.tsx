@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import {
   View,
   Text,
@@ -47,9 +47,36 @@ export default function OnboardingScreen({
   const [city, setCity] = useState("");
   const [country, setCountry] = useState("");
   const [termsAccepted, setTermsAccepted] = useState(false);
+  const prefilledRef = useRef(false);
 
   useEffect(() => {
     setIdempotencyKey(generateUUID());
+  }, []);
+
+  useEffect(() => {
+    if (prefilledRef.current) return;
+    let cancelled = false;
+    (async () => {
+      try {
+        const draft = await api.getOnboarding();
+        if (cancelled || !draft) return;
+        prefilledRef.current = true;
+        setFullName(draft.profile.fullName ?? "");
+        setDateOfBirth(draft.profile.dateOfBirth ?? "");
+        setNationality(draft.profile.nationality ?? "");
+        setDocumentType(draft.document.documentType ?? "PASSPORT");
+        setDocumentNumber(draft.document.documentNumber ?? "");
+        setAddressLine1(draft.address.addressLine1 ?? "");
+        setCity(draft.address.city ?? "");
+        setCountry(draft.address.country ?? "");
+        setTermsAccepted(draft.consents.termsAccepted === true);
+      } catch {
+        // ignore; form stays empty
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
   const handleSubmit = async () => {

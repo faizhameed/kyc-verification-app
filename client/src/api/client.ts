@@ -125,6 +125,14 @@ export async function getVerificationStatus(): Promise<VerificationStatus> {
   });
 }
 
+export async function getOnboarding(): Promise<OnboardingDraft | null> {
+  const res = await apiRequest<{ draft: OnboardingDraft | null }>(
+    "/v1/onboarding",
+    { method: "GET" },
+  );
+  return res.draft ?? null;
+}
+
 export async function submitOnboarding(
   draft: OnboardingDraft,
   idempotencyKey: string,

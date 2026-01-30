@@ -24,6 +24,12 @@ export async function initStore(): Promise<void> {
   initialized = true;
 }
 
+/** Clears all persisted data (users, sessions, onboarding, verification, idempotency). */
+export async function clearStore(): Promise<void> {
+  await initStore();
+  await storage.clear();
+}
+
 // --- Users ---
 async function nextUserId(): Promise<string> {
   const last = (await storage.getItem(META_USER_LAST_ID)) as number | undefined;

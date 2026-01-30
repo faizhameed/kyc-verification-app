@@ -8,7 +8,8 @@
     "build": "tsc",
     "start": "node dist/index.js",
     "typecheck": "tsc --noEmit",
-    "set-verification": "ts-node scripts/set-verification-complete.ts"
+    "set-verification": "ts-node scripts/set-verification-complete.ts",
+    "clear-data": "ts-node scripts/clear-data.ts"
   },
   "dependencies": {
     "bcrypt": "^5.1.1",

@@ -94,6 +94,21 @@ function validateDraft(
   return { ok: true, data };
 }
 
+// GET /v1/onboarding — returns current user's draft for edit/prefill
+router.get("/", async (req: AuthRequest, res: Response, next: NextFunction) => {
+  try {
+    const userId = req.userId;
+    if (!userId) {
+      next(new AppError(401, "UNAUTHORIZED", "Not authenticated"));
+      return;
+    }
+    const draft = await store.getOnboarding(userId);
+    res.json({ draft: draft ?? null });
+  } catch (e) {
+    next(e);
+  }
+});
+
 // POST /v1/onboarding/submit
 router.post(
   "/submit",

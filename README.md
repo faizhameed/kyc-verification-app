@@ -35,6 +35,9 @@ Server runs at `http://localhost:3000` (or your configured PORT).
 
    Or run `npm start` and press `i` in the terminal to open iOS Simulator.
 
+3. Run tests in client side
+   `cd client && npm test`
+
 ### Features
 
 - **Auth:** Login, Register, JWT session (access + refresh), secure token storage
