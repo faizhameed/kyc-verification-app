@@ -1,0 +1,111 @@
+---
+alwaysApply: false
+---
+
+This is a monorepo contains both backend (/server) and frontend (/client)
+Platform:
+● Mobile: Expo React Native
+● Backend: Node.js + Express
+Language: TypeScript (required, both mobile and backend)
+
+APP:
+Basic KYC registration app where users login and submit their kyc details. No document upload required. Only the document ID.
+
+# Backend Server
+- Login user with email and password
+- use bcrypt to hash
+- JWT session tokens for requests with expiration
+
+# Frontend
+- Login with useremail and password
+- Register for new user
+- Theme: light | dark with persist
+
+Login
+-  POST /v1/auth/login
+-  REFRESH  POST /v1/auth/refresh
+-  GET User /v1/me with AUTH 
+Onboarding
+- POST /v1/onboarding/submit
+```
+  {
+"draft": { "profile": { }, "document": { }, "address": { }, "consents": { }
+}
+}
+```
+
+Get Verification Status
+GET /v1/verification/status
+Auth:  Authorization: Bearer <accessToken>
+
+# Models
+
+user
+
+```
+{
+"id": "USR-001",
+"email": "jane.doe@example.com",
+"fullName": "Jane Doe"
+}
+```
+Session
+
+```{
+"accessToken": "access_abc",
+"refreshToken": "refresh_def",
+"expiresAt": "2026-01-16T10:30:00.000Z"
+}
+```
+
+Onboarding
+
+```
+{
+"profile": {
+    "fullName": "Jane Doe",
+    "dateOfBirth": "1990-05-15",
+    "nationality": "US"
+},
+"document": {
+    "documentType": "PASSPORT",
+    "documentNumber": "P12345678"
+},
+"address": {
+    "addressLine1": "123 Main St",
+    "city": "Springfield",
+    "country": "US"
+},
+"consents": {
+    "termsAccepted": true
+}
+}
+```
+
+Verification Status
+
+```
+{
+"status": "NOT_STARTED" | "IN_PROGRESS" | "APPROVED" | "REJECTED" |
+"MANUAL_REVIEW",
+"updatedAt": "2026-01-16T10:35:00.000Z",
+"details": {
+"reasons": []
+}
+}
+```
+
+All Errors non 2xx reponses should follow
+```
+{
+"error": {
+"code": "VALIDATION_ERROR",
+"message": "Invalid input",
+"details": {
+"fieldErrors": {
+"profile.fullName": "Required"
+}
+}
+}
+}
+```
